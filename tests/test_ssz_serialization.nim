@@ -590,6 +590,7 @@ suite "Distinct":
     check:
       encodedObj == "\"0xdeadbeef\""
       Json.encode(distinctBase(obj)) == "[222,173,190,239]"
+      Json.encode([obj, obj]) == "[\"0xdeadbeef\",\"0xdeadbeef\"]"
       Json.decode(encodedObj, ByteSeq) == obj
 
   test "List JSON round-trip and limits":
@@ -605,6 +606,7 @@ suite "Distinct":
       Json.decode("[1,2]", List[uint8, 2]) == list
       Json.decode("\"0x0102\"", ByteList[2]) == byteList
       Json.decode("\"0x0102\"", ByteVector[2]) == byteVector
+      Json.encode(Json.decode("\"0x0102\"", ByteList[Limit 2])) == "\"0x0102\""
 
     expect SerializationError:
       discard Json.decode("[1,2,3]", List[uint8, 2])
@@ -618,9 +620,13 @@ suite "Distinct":
       discard Json.decode("\"0x010203\"", ByteVector[2])
 
   test "Hex JSON strictness":
-    check Json.decode("\"0xABcd\"", ByteSeq) == ByteSeq @[byte 0xab, 0xcd]
+    check:
+      Json.decode("\"0xABcd\"", ByteSeq) == ByteSeq @[byte 0xab, 0xcd]
+      Json.decode("\"\\u0030x\\u0061b\"", ByteSeq) == ByteSeq @[byte 0xab]
+      Json.decode("\"\\u0030x\\u0061b\"", ByteVector[1]) ==
+        ByteVector[1]([byte 0xab])
     for hex in ["\"\"", "\"0102\"", "\"0X01\"", "\"0x0\"", "\"0xzz\"",
-                "\" 0x01\""]:
+                "\" 0x01\"", "\"0x0x01\""]:
       expect SerializationError:
         discard Json.decode(hex, ByteSeq)
       expect SerializationError:
