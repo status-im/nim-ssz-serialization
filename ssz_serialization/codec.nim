@@ -39,11 +39,6 @@ template setOutputSize[R, T](a: var array[R, T], length: int) =
   if length != a.len:
     raiseIncorrectSize a.type
 
-func setOutputSize(list: var List, length: int) {.raises: [SszError].} =
-  # We will overwrite all bytes
-  if not list.setLenUninitialized length:
-    raiseMalformedSszError(typeof(list), "length exceeds list limit")
-
 func setOutputSize[T](x: var seq[T], length: int) {.raises: [SszError].} =
   # We will overwrite all bytes
   when T is SomeNumber:
@@ -51,6 +46,11 @@ func setOutputSize[T](x: var seq[T], length: int) {.raises: [SszError].} =
       x = newSeqUninit[T](length)
   else:
     x.setLen(length)
+
+func setOutputSize(list: var List, length: int) {.raises: [SszError].} =
+  if length > list.maxLen:
+    raiseMalformedSszError(typeof(list), "length exceeds list limit")
+  setOutputSize(distinctBase(list), length)
 
 # fromSszBytes copies the wire representation to a Nim variable,
 # assuming there's enough data in the buffer

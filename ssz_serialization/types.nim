@@ -265,24 +265,23 @@ func add*(x: var List, val: auto): bool =
   else:
     false
 
-func setLenUninitialized*(x: var List, newLen: int): bool =
-  if newLen <= x.maxLen:
-    # TODO https://github.com/nim-lang/Nim/issues/19727
-    when List.T is SomeNumber:
-      if x.len != newLen:
-        distinctBase(x) = newSeqUninit[x.T](newLen)
-    else:
-      setLen(distinctBase(x), newLen)
-    true
-  else:
-    false
-
 func setLen*(x: var List, newLen: int): bool =
   if newLen <= x.maxLen:
     setLen(distinctBase(x), newLen)
     true
   else:
     false
+
+func setLenUninit*(x: var List, newLen: int): bool =
+  if newLen <= x.maxLen:
+    setLenUninit(distinctBase(x), newLen)
+    true
+  else:
+    false
+
+func setLenUninitialized*(x: var List, newLen: int): bool {.
+    deprecated: "Use `setLenUninit` instead".} =
+  x.setLenUninit(newLen)
 
 template init*(L: type BitList, x: seq[byte], N: static Limit): auto =
   BitList[N](data: x)

@@ -179,6 +179,9 @@ suite "HashList":
     check:
       not xx.setLen(17)
       xx.setLen(16)
+      not xx.setLenUninit(17)
+      xx.setLenUninit(8)
+      xx.len == 8
 
     var leaves = HashList[Digest, 1'i64 shl 3]()
     check:
