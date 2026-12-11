@@ -281,7 +281,10 @@ func setLenUninit*(x: var List, newLen: int): bool =
 
 func setLenUninitialized*(x: var List, newLen: int): bool {.
     deprecated: "Use `setLenUninit` instead".} =
-  x.setLenUninit(newLen)
+  when List.T is SomeNumber:
+    x.setLenUninit(newLen)
+  else:
+    x.setLen(newLen)
 
 template init*(L: type BitList, x: seq[byte], N: static Limit): auto =
   BitList[N](data: x)
