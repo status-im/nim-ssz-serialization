@@ -182,6 +182,23 @@ suite "HashList":
       not xx.setLenUninit(17)
       xx.setLenUninit(8)
       xx.len == 8
+    xx[7] = 7
+    check:
+      not xx.setLenUninit(17)
+      xx.len == 8
+      xx.setLenUninit(12)
+      xx.len == 12
+      xx[7] == 7
+
+    var digests: List[Digest, 4]
+    check digests.setLenUninit(1)
+    digests[0] = a
+    check:
+      not digests.setLenUninit(5)
+      digests.len == 1
+      digests.setLenUninit(3)
+      digests.len == 3
+      digests[0] == a
 
     var leaves = HashList[Digest, 1'i64 shl 3]()
     check:

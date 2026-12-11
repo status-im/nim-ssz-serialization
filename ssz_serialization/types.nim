@@ -280,7 +280,7 @@ func setLenUninit*(x: var List, newLen: int): bool =
     false
 
 func setLenUninitialized*(x: var List, newLen: int): bool {.
-    deprecated: "Use `setLenUninit` instead".} =
+    deprecated: "Use `setLenUninit` or `setLen` instead".} =
   when List.T is SomeNumber:
     x.setLenUninit(newLen)
   else:
