@@ -14,6 +14,7 @@ import
   stint,
   nimcrypto/hash,
   serialization/[case_objects, object_serialization, errors],
+  faststreams/textio,
   json_serialization,
   "."/bitseqs
 
@@ -1022,39 +1023,58 @@ method formatMsg*(
   except CatchableError:
     "SSZ size mismatch"
 
-proc readValue*(
-    reader: var JsonReader, value: var ByteSeq
-) {.raises: [IOError, SerializationError].} =
-  let hex = reader.readValue(string)
+proc write0xHex*(
+    writer: var JsonWriter, value: openArray[byte]) {.raises: [IOError].} =
+  writer.streamElement(s):
+    s.write("\"0x")
+    s.writeHex(value)
+    s.write('"')
+
+func decode0xHex(
+    reader: var JsonReader, hex: openArray[char], value: var openArray[byte]
+) {.raises: [SerializationError].} =
   if hex.len < 2 or hex[0] != '0' or hex[1] != 'x':
     reader.raiseUnexpectedValue("hex string must start with 0x")
   try:
-    distinctBase(value) = hexToSeqByte(hex)
+    hexToByteArrayStrict(hex, value)
   except ValueError as exc:
     reader.raiseUnexpectedValue(exc.msg)
+
+func decode0xHex(
+    reader: var JsonReader, hex: openArray[char], maxLen: Limit
+): seq[byte] {.raises: [SerializationError].} =
+  let len = (hex.len - 2) div 2
+  if len > maxLen:
+    reader.raiseUnexpectedValue("length exceeds list limit")
+  result = newSeqUninit[byte](max(len, 0))
+  reader.decode0xHex(hex, result)
+
+proc read0xHex*(
+    reader: var JsonReader, value: var openArray[byte]
+) {.raises: [IOError, SerializationError].} =
+  reader.decode0xHex(reader.parseStringView(), value)
+
+proc readValue*(
+    reader: var JsonReader, value: var ByteSeq
+) {.raises: [IOError, SerializationError].} =
+  value = ByteSeq(
+    reader.decode0xHex(reader.parseStringView(), maxLen = int.high))
 
 proc readValue*(
     reader: var JsonReader, value: var ByteList
 ) {.raises: [IOError, SerializationError].} =
   value = typeof(value)(
-    distinctBase(reader.readValue(ByteSeq)))
-  if value.len > value.maxLen:
-    value.reset()
-    reader.raiseUnexpectedValue("length exceeds list limit")
+    reader.decode0xHex(reader.parseStringView(), value.maxLen))
 
 proc readValue*(
     reader: var JsonReader, value: var ByteVector
 ) {.raises: [IOError, SerializationError].} =
-  var data: ByteSeq
-  reader.readValue(data)
-  if data.len != value.len:
-    reader.raiseUnexpectedValue("incorrect size")
-  assign(distinctBase(value), distinctBase(data))
+  reader.read0xHex(distinctBase(value))
 
 proc writeValue*(
     writer: var JsonWriter, value: ByteSeq | ByteList | ByteVector
 ) {.raises: [IOError].} =
-  writeValue(writer, to0xHex(distinctBase(value)))
+  writer.write0xHex(distinctBase(value))
 
 template readValue*(reader: var JsonReader, value: var List) =
   mixin readValue
@@ -1095,4 +1115,4 @@ proc readValue*(
 proc writeValue*(
     writer: var JsonWriter, value: BitSeq | BitList | BitArray
 ) {.raises: [IOError].} =
-  writeValue(writer, to0xHex(value.bytes))
+  writer.write0xHex(value.bytes)

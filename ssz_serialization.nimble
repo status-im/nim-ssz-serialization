@@ -9,7 +9,8 @@ skipDirs      = @["tests"]
 
 requires "nim >= 2.2.12",
          "serialization >= 0.5.5",
-         "json_serialization",
+         "json_serialization >= 0.5.1",
+         "faststreams >= 0.6.0",
          "stew >= 0.6.4",
          "stint >= 0.8.2",
          "nimcrypto",
