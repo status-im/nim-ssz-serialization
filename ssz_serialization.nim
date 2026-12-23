@@ -248,18 +248,9 @@ proc writeValue*[T](
 
 proc readValue*(
     r: var SszReader, val: var auto) {.raises: [SszError, IOError].} =
-  mixin readSszBytes, toSszType
-  type T = typeof toSszType(val)
-  when isFixedSize(T):
-    const minimalSize = fixedPortionSize(T)
-    if r.stream.readable(minimalSize):
-      readSszBytes(r.stream.read(minimalSize), val)
-    else:
-      raise newException(MalformedSszError, "SSZ input of insufficient size")
-  else:
-    # TODO(zah) Read the fixed portion first and precisely measure the
-    # size of the dynamic portion to consume the right number of bytes.
-    readSszBytes(r.stream.read(r.stream.len.get), val)
+  # An SSZ value does not encode its size, it takes up the rest of the stream
+  mixin readSszBytes
+  readSszBytes(r.stream.read(r.stream.len.get), val)
 
 proc readSszBytes*[T](
     data: openArray[byte], val: var T) {.raises: [SszError].} =
