@@ -909,13 +909,13 @@ func minSize*(T0: type): int {.compileTime.} =
   else:
     unsupported T0
 
-func maxSize*(T0: type): int {.compileTime.} =
+func maxSize*(T0: type): int64 {.compileTime.} =
   mixin enumAllSerializedFields, toSszType
 
   type T = type toSszType(declval T0)
 
   when isFixedSize(T):
-    fixedPortionSize(T)
+    int64 fixedPortionSize(T)
   elif T is array|HashArray:
     template E: untyped = ElemType(T)
     static: doAssert not isFixedSize(E)
@@ -929,9 +929,9 @@ func maxSize*(T0: type): int {.compileTime.} =
   elif T is BitList:
     ((T.maxLen + 1) + 7) div 8
   elif T.isUnion:
-    var res = 0
+    var res = 0'i64
     for selector in T.unionSelectorType.items():
-      var size = 0
+      var size = 0'i64
       enumAllSerializedFields(T):
         when fieldCaseDiscriminator.len > 0:
           if selector in fieldCaseBranches:
@@ -941,7 +941,7 @@ func maxSize*(T0: type): int {.compileTime.} =
   elif T.isUnsupportedCaseObject:
     unsupported T0
   elif T is object:
-    var res = fixedPortionSize(T)
+    var res = int64 fixedPortionSize(T)
     enumAllSerializedFields(T):
       when not isFixedSize(FieldType):
         res += maxSize(FieldType)
