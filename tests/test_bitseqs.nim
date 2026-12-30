@@ -52,12 +52,16 @@ suite "Bit fields":
       not (b - a)[99]
       toSeq(a.oneIndices()) == [1, 99]
 
+    b.setBit 98
+
     a.incl(b)
 
     check:
       not a[0]
       a[1]
       a[2]
+      a[98]
+      a[99]
 
     a.clear()
     check:

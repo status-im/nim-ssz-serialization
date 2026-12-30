@@ -313,7 +313,7 @@ iterator pairs*(x: BitArray): (int, bool) =
 func incl*(a: var BitArray, b: BitArray) =
   # Update `a` to include the bits of `b`, as if applying `or` to each bit
   for i in 0..<a.bytes.len:
-    a[i] = a[i] or b[i]
+    a.bytes[i] = a.bytes[i] or b.bytes[i]
 
 func clear*(a: var BitArray) =
   for b in a.bytes.mitems(): b = 0
