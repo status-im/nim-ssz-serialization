@@ -516,23 +516,15 @@ suite "underlong values":
         readSszBytes(encoded[0..^2], t2)
 
     test "Overlong SSZ.decode: " & type(t).name():
-      type S = typeof toSszType(t)
-      when S isnot BasicType | BitArray | array | HashArray | BitList | Simple:
-        let encoded = SSZ.encode(t)
-        expect(SszError):
-          discard SSZ.decode(encoded & @[32'u8], type t)
-      else:
-        skip # TODO Difference between decode and readSszBytes needs revisiting
+      let encoded = SSZ.encode(t)
+      expect(SszError):
+        discard SSZ.decode(encoded & @[0'u8], type t)
 
     test "Overlong readSszBytes: " & type(t).name():
-      type S = typeof toSszType(t)
-      when S isnot BitList | Simple:
-        let encoded = SSZ.encode(t)
-        var t2: type t
-        expect(SszError):
-          readSszBytes(encoded & @[32'u8], t2)
-      else:
-        skip # TODO Difference between decode and readSszBytes needs revisiting
+      let encoded = SSZ.encode(t)
+      var t2: type t
+      expect(SszError):
+        readSszBytes(encoded & @[0'u8], t2)
 
   # All SszType types
   testit(default(bool))
